@@ -119,6 +119,19 @@ public record TrackPoint(
         );
     }
 
+    public TrackPoint removeHeartRate() {
+        return new TrackPoint(
+                id,
+                type,
+                position,
+                sensorDistance,
+                null,
+                cadence,
+                power,
+                altitudeGainLoss
+        );
+    }
+
     public TrackPoint with(Position newPosition) {
         return new TrackPoint(
                 id,

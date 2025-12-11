@@ -12,7 +12,10 @@ public record HeartRate(float value) {
     @Nullable
     public static HeartRate ofOrNull(Float value) {
         if (value == null) return null;
-        return new HeartRate(value);
+        HeartRate rate = of(value);
+        if (rate.isValid()) return rate;
+
+        return null;
     }
 
     public float getBPM() {

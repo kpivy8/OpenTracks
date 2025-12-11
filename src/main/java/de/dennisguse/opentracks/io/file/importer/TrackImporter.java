@@ -190,6 +190,15 @@ public class TrackImporter {
                 }
                 trackPoints.set(i, newCurrent);
             }
+
+        }
+
+        for (int i = 0; i < trackPoints.size(); i++) {
+            TrackPoint current = trackPoints.get(i);
+            if (!current.heartRate().isValid()) {
+                current = current.removeHeartRate();
+                trackPoints.set(i, current);
+            }
         }
     }
 
