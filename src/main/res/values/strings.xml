@@ -422,6 +422,7 @@ limitations under the License.
     <string name="settings_sensor_cycling_distance_speed">Distance and Speed</string>
     <string name="settings_sensor_cycling_cadence">Cadence</string>
     <string name="settings_sensor_running_speed_and_cadence">Distance, Speed, and Cadence</string>
+    <string name="settings_sensor_treadmill">Treadmill</string>
     <string name="settings_sensor_wheel_circumference">Wheel Circumference (mm)</string>
     <string name="settings_sensor_bluetooth_service_filter_title">Filter Bluetooth Devices</string>
     <string name="settings_sensor_bluetooth_service_filter_on">Only show Bluetooth devices that announce required services</string>

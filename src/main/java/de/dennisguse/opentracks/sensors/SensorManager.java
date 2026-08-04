@@ -22,6 +22,7 @@ import de.dennisguse.opentracks.sensors.sensorData.AggregatorCyclingPower;
 import de.dennisguse.opentracks.sensors.sensorData.AggregatorHeartRate;
 import de.dennisguse.opentracks.sensors.sensorData.AggregatorRunning;
 import de.dennisguse.opentracks.sensors.sensorData.AggregatorTemperature;
+import de.dennisguse.opentracks.sensors.sensorData.AggregatorTreadmill;
 import de.dennisguse.opentracks.sensors.sensorData.SensorData;
 import de.dennisguse.opentracks.sensors.sensorData.SensorDataSet;
 import de.dennisguse.opentracks.services.handlers.TrackPointCreator;
@@ -46,6 +47,7 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
     private CyclingDistanceSpeedHandler cyclingDistanceSpeedHandler;
     private CyclingPowerHandler cyclingPowerHandler;
     private RunningSpeedCadenceDistanceHandler runningSpeedCadenceDistanceHandler;
+    private FitnessMachineTreadmillHandler fitnessMachineTreadmillHandler;
 
     private AltitudeChangeHandler altitudeChangeHandler;
 
@@ -72,6 +74,7 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
         cyclingDistanceSpeedHandler = new CyclingDistanceSpeedHandler(this);
         cyclingPowerHandler = new CyclingPowerHandler(this);
         runningSpeedCadenceDistanceHandler = new RunningSpeedCadenceDistanceHandler(this);
+        fitnessMachineTreadmillHandler = new FitnessMachineTreadmillHandler(this);
 
         onSharedPreferenceChanged(null, null);
     }
@@ -97,6 +100,9 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
         runningSpeedCadenceDistanceHandler.disconnect();
         runningSpeedCadenceDistanceHandler = null;
 
+        fitnessMachineTreadmillHandler.disconnect();
+        fitnessMachineTreadmillHandler = null;
+
         altitudeChangeHandler.disconnect();
         altitudeChangeHandler = null;
 
@@ -121,6 +127,7 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
         cyclingDistanceSpeedHandler.resetAggregated();
         cyclingPowerHandler.resetAggregated();
         runningSpeedCadenceDistanceHandler.resetAggregated();
+        fitnessMachineTreadmillHandler.resetAggregated();
         altitudeChangeHandler.resetAggregated();
         gpsHandler.resetAggregated();
     }
@@ -171,6 +178,10 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
         if (PreferencesUtils.isKey(runningSpeedCadenceDistanceHandler.getSensorPreferenceKey(), key)) {
             runningSpeedCadenceDistanceHandler.connect();
         }
+
+        if (PreferencesUtils.isKey(fitnessMachineTreadmillHandler.getSensorPreferenceKey(), key)) {
+            fitnessMachineTreadmillHandler.connect();
+        }
     }
 
     public Instant getNow() {
@@ -209,8 +220,15 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
             }
         }
 
-        SensorData<AggregatorRunning.Data> value = runningSpeedCadenceDistanceHandler.getSensorData(now);
-        if (value != null) {
+        {
+            SensorData<AggregatorRunning.Data> value = runningSpeedCadenceDistanceHandler.getSensorData(now);
+            if (value != null) {
+                return new SensorData<>(value.data().distance(), value.sensorNameOrAddress());
+            }
+        }
+
+        SensorData<AggregatorTreadmill.Data> value = fitnessMachineTreadmillHandler.getSensorData(now);
+        if (value != null && value.data() != null && value.data().speed() != null) {
             return new SensorData<>(value.data().distance(), value.sensorNameOrAddress());
         }
 
@@ -226,7 +244,14 @@ public class SensorManager implements SharedPreferences.OnSharedPreferenceChange
             }
         }
 
-        SensorData<AggregatorRunning.Data> value = runningSpeedCadenceDistanceHandler.getSensorData(now);
+        {
+            SensorData<AggregatorRunning.Data> value = runningSpeedCadenceDistanceHandler.getSensorData(now);
+            if (value != null && value.data() != null && value.data().speed() != null) {
+                return new SensorData<>(value.data().speed(), value.sensorNameOrAddress());
+            }
+        }
+
+        SensorData<AggregatorTreadmill.Data> value = fitnessMachineTreadmillHandler.getSensorData(now);
         if (value != null && value.data() != null && value.data().speed() != null) {
             return new SensorData<>(value.data().speed(), value.sensorNameOrAddress());
         }
