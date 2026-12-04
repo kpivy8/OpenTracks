@@ -18,16 +18,11 @@ package de.dennisguse.opentracks;
 
 import android.widget.Toast;
 
-import androidx.work.Data;
-import androidx.work.OneTimeWorkRequest;
-import androidx.work.WorkManager;
-import androidx.work.WorkRequest;
-
 import java.util.Arrays;
 import java.util.List;
 
+import de.dennisguse.opentracks.data.ContentProviderUtils;
 import de.dennisguse.opentracks.data.models.Track;
-import de.dennisguse.opentracks.services.TrackDeletionWorker;
 import de.dennisguse.opentracks.ui.aggregatedStatistics.ConfirmDeleteDialogFragment;
 import de.dennisguse.opentracks.ui.aggregatedStatistics.ConfirmDeleteDialogFragment.ConfirmDeleteCaller;
 
@@ -58,24 +53,10 @@ public abstract class AbstractTrackDeleteActivity extends AbstractActivity imple
             Toast.makeText(this, getString(R.string.track_delete_not_recording), Toast.LENGTH_LONG).show();
         }
 
-        WorkManager workManager = WorkManager.getInstance(this);
-        WorkRequest deleteRequest = new OneTimeWorkRequest.Builder(TrackDeletionWorker.class)
-                .setInputData(new Data.Builder()
-                        .putLongArray(TrackDeletionWorker.TRACKIDS_KEY, trackIdList.stream().mapToLong(Track.Id::id).toArray())
-                        .build())
-                .build();
-
-        workManager
-                .getWorkInfoByIdLiveData(deleteRequest.getId())
-                .observe(this, workInfo -> {
-                    if (workInfo != null) {
-                        if (workInfo.getState().isFinished()) {
-                            onDeleteFinished();
-                        }
-                    }
-                });
-
-        workManager.enqueue(deleteRequest);
+        new Thread(() -> {
+            new ContentProviderUtils(getApplicationContext()).deleteTracks(getApplicationContext(), trackIdList);
+            onDeleteFinished();
+        }).start();
     }
 
     protected abstract void onDeleteConfirmed();
