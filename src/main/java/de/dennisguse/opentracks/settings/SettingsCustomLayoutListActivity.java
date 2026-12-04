@@ -138,7 +138,7 @@ public class SettingsCustomLayoutListActivity extends AbstractActivity implement
     @Override
     public void onSettingsCustomLayoutProfileClicked(@NonNull RecordingLayout recordingLayout) {
         Intent intent = new Intent(this, SettingsCustomLayoutEditActivity.class);
-        intent.putExtra(SettingsCustomLayoutEditActivity.EXTRA_LAYOUT, recordingLayout);
+        intent.putExtra(SettingsCustomLayoutEditActivity.EXTRA_LAYOUT_ID, recordingLayout.getName());
         startActivity(intent);
     }
 

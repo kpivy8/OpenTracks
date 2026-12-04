@@ -23,12 +23,12 @@ import de.dennisguse.opentracks.ui.util.ArrayAdapterFilterDisabled;
 
 public class SettingsCustomLayoutEditActivity extends AbstractActivity implements SettingsCustomLayoutEditAdapter.SettingsCustomLayoutItemClickListener {
 
-    public static final String EXTRA_LAYOUT = "extraLayout";
+    public static final String EXTRA_LAYOUT_ID = "extraLayoutId";
     private ActivitySettingsCustomLayoutBinding viewBinding;
     private GridLayoutManager gridLayoutManager;
     private SettingsCustomLayoutEditAdapter adapterFieldsVisible;
     private SettingsCustomLayoutEditAdapter adapterFieldsHidden;
-    private String profile;
+    private String customLayoutName; //TODO Why store the name instead of keeping the original structure?
     private RecordingLayout recordingLayoutFieldsVisible;
     private RecordingLayout recordingLayoutFieldsHidden;
     private int numColumns;
@@ -38,8 +38,8 @@ public class SettingsCustomLayoutEditActivity extends AbstractActivity implement
         super.onCreate(savedInstanceState);
 
         // Recycler view with visible stats.
-        RecordingLayout recordingLayout = getIntent().getParcelableExtra(EXTRA_LAYOUT);
-        profile = recordingLayout.getName();
+        RecordingLayout recordingLayout = PreferencesUtils.getCustomLayoutByName(getIntent().getStringExtra(EXTRA_LAYOUT_ID));
+        customLayoutName = recordingLayout.getName();
         recordingLayoutFieldsVisible = recordingLayout.toRecordingLayout(true);
         adapterFieldsVisible = new SettingsCustomLayoutEditAdapter(this, this, recordingLayoutFieldsVisible);
 
@@ -103,7 +103,7 @@ public class SettingsCustomLayoutEditActivity extends AbstractActivity implement
     protected void onPause() {
         super.onPause();
         if (!recordingLayoutFieldsVisible.getFields().isEmpty() || !recordingLayoutFieldsHidden.getFields().isEmpty()) {
-            RecordingLayout recordingLayout = new RecordingLayout(profile, numColumns);
+            RecordingLayout recordingLayout = new RecordingLayout(customLayoutName, numColumns);
             recordingLayout.addFields(recordingLayoutFieldsVisible.getFields());
             recordingLayout.addFields(recordingLayoutFieldsHidden.getFields());
             PreferencesUtils.updateCustomLayout(recordingLayout);

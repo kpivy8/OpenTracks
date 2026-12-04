@@ -910,6 +910,12 @@ public class PreferencesUtils {
         return RecordingLayoutIO.fromCsv(csvCustomLayouts, resources);
     }
 
+    public static RecordingLayout getCustomLayoutByName(@NonNull String name) {
+        return getAllCustomLayouts().stream()
+                .filter(layout -> layout.sameName(name))
+                .findFirst().orElseThrow();
+    }
+
     public static void resetCustomLayoutPreferences() {
         if (sharedPreferences.contains(resources.getString(R.string.stats_custom_layouts_key))) {
             SharedPreferences.Editor editor = sharedPreferences.edit();
