@@ -20,6 +20,7 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.ServiceInfo;
+import android.location.Location;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -34,6 +35,7 @@ import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.time.Duration;
 
+import de.dennisguse.opentracks.R;
 import de.dennisguse.opentracks.data.ContentProviderUtils;
 import de.dennisguse.opentracks.data.models.Distance;
 import de.dennisguse.opentracks.data.models.Marker;
@@ -81,6 +83,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
     };
 
     // The following variables are set in onCreate:
+    private GpsOverlay gpsOverlay;
     private RecordingStatus recordingStatus;
     private MutableLiveData<RecordingStatus> recordingStatusObservable;
     private MutableLiveData<GpsStatusValue> gpsStatusObservable;
@@ -101,6 +104,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
 
         handler = new Handler(Looper.getMainLooper());
 
+        gpsOverlay = new GpsOverlay(this);
         recordingStatusObservable = new MutableLiveData<>();
         updateRecordingStatus(STATUS_DEFAULT);
         gpsStatusObservable = new MutableLiveData<>(STATUS_GPS_DEFAULT);
@@ -118,6 +122,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
     @Override
     public void onDestroy() {
         Log.d(TAG, "Destroying");
+        gpsOverlay.hide();
         if (trackPointCreator != null && trackPointCreator.isStarted()) {
             stopSensors();
         }
@@ -283,7 +288,16 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
     }
 
     @Override
+    public void newGpsFix(Location location) {
+        gpsOverlay.update(location);
+    }
+
+    @Override
     public void newGpsStatus(GpsStatusValue gpsStatusValue) {
+        if (gpsStatusValue == GpsStatusValue.GPS_SIGNAL_LOST || gpsStatusValue == GpsStatusValue.GPS_DISABLED
+                || gpsStatusValue == GpsStatusValue.GPS_NONE) {
+            gpsOverlay.update(null);
+        }
         Log.i(TAG, "newGpsStatus: " + gpsStatusValue.message);
 
         if (notificationManager == null) {
@@ -349,7 +363,16 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
     private void updateRecordingStatus(RecordingStatus status) {
         Log.i(TAG, "new status " + recordingStatus + " -> " + status);
         recordingStatus = status;
+        refreshGpsOverlay();
         recordingStatusObservable.postValue(recordingStatus);
+    }
+
+    private void refreshGpsOverlay() {
+        if (isRecording() && PreferencesUtils.isGpsOverlayEnabled()) {
+            gpsOverlay.show();
+        } else {
+            gpsOverlay.hide();
+        }
     }
 
     @Deprecated //TODO Should be @VisibleForTesting
@@ -360,6 +383,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, @Nullable String key) {
+        if (PreferencesUtils.isKey(R.string.gps_overlay_key, key)) refreshGpsOverlay();
         voiceAnnouncementManager.onSharedPreferenceChanged(sharedPreferences, key);
         trackRecordingManager.onSharedPreferenceChanged(sharedPreferences, key);
         trackPointCreator.onSharedPreferenceChanged(sharedPreferences, key);

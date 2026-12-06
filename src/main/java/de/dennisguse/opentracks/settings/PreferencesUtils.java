@@ -132,6 +132,10 @@ public class PreferencesUtils {
         return false;
     }
 
+    public static boolean isGpsOverlayEnabled() {
+        return getBoolean(R.string.gps_overlay_key, false);
+    }
+
     private static boolean getBoolean(int keyId, boolean defaultValue) {
         return sharedPreferences.getBoolean(getKey(keyId), defaultValue);
     }

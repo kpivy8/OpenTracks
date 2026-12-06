@@ -80,6 +80,7 @@ public class GpsHandler extends SensorHandler<Location, Position> {
 
     @Override
     public void onDataReceived(Location location) {
+        trackPointCreator.sendGpsFix(location);
         // Send each update to the status; please note that this TrackPoint is not stored.
         Position position = Position.of(location, trackPointCreator.getNow());
         gpsStatusManager.onNewTrackPoint(position);

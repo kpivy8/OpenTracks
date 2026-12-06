@@ -639,4 +639,8 @@ limitations under the License.
     <string name="health_connect_permissions_rationale_title">Health Connect 权限</string>
     <string name="health_connect_permissions_rationale_heading">OpenTracks 如何使用 Health Connect</string>
     <string name="health_connect_permissions_rationale_summary">如果在设置中已启用，OpenTracks 会将运动数据写入 Health Connect。OpenTracks 不会从 Health Connect 读取数据。</string>
+    <string name="gps_overlay_title">GPS 悬浮小窗</string>
+    <string name="gps_overlay_summary">录制轨迹时，在其他应用上方显示定位海拔和时速。</string>
+    <string name="gps_overlay_readings">海拔  %1$s m\n时速  %2$s km/h</string>
+    <string name="gps_overlay_permission">请在系统设置中允许 OpenTracks 显示在其他应用的上层。</string>
 </resources>

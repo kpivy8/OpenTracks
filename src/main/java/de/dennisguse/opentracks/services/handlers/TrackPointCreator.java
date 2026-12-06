@@ -2,6 +2,7 @@ package de.dennisguse.opentracks.services.handlers;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.location.Location;
 import android.os.Handler;
 import android.util.Pair;
 
@@ -160,6 +161,10 @@ public class TrackPointCreator implements SharedPreferences.OnSharedPreferenceCh
         this.clock = Clock.fixed(Instant.parse(time), ZoneId.of("CET"));
     }
 
+    public void sendGpsFix(Location location) {
+        service.newGpsFix(location);
+    }
+
     @Deprecated //TODO This should be refactored. Can we use a SensorDataSet for this?
     public void sendGpsStatus(GpsStatusValue gpsStatusValue) {
         service.newGpsStatus(gpsStatusValue);
@@ -175,6 +180,8 @@ public class TrackPointCreator implements SharedPreferences.OnSharedPreferenceCh
          * @return Was TrackPoint stored (not discarded)?
          */
         boolean newTrackPoint(TrackPoint trackPoint, Distance thresholdHorizontalAccuracy);
+
+        void newGpsFix(Location location);
 
         void newGpsStatus(GpsStatusValue gpsStatusValue);
     }

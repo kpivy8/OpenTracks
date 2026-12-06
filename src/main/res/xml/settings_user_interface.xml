@@ -20,6 +20,12 @@
 
     <PreferenceCategory app:title="@string/settings_recording_title">
 
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="@string/gps_overlay_key"
+            android:summary="@string/gps_overlay_summary"
+            android:title="@string/gps_overlay_title" />
+
         <Preference
             app:key="@string/stats_custom_layout_key"
             app:title="@string/settings_recording_customize_layout_title" />

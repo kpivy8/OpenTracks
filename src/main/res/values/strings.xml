@@ -705,4 +705,9 @@ limitations under the License.
     <string name="settings_announcements_lap_power">Lap power</string>
     <string name="power_x_watt">Power {x, plural,  =1 {1 watt} other {# watts} }</string>
     <string name="power">Power</string>
+    <string name="gps_overlay_key" translatable="false">gps_overlay_enabled</string>
+    <string name="gps_overlay_title">Floating GPS window</string>
+    <string name="gps_overlay_summary">Show GPS altitude and speed over other apps while recording.</string>
+    <string name="gps_overlay_readings">Altitude  %1$s m\nSpeed  %2$s km/h</string>
+    <string name="gps_overlay_permission">Allow OpenTracks to display over other apps in Android settings.</string>
 </resources>
