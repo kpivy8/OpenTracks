@@ -34,7 +34,7 @@ jobs:
           java-version: '21'
 
       - name: Install Android SDK platform
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37"'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0"'
 
       - name: Build irreproducibleRelease
         run: ./gradlew --no-daemon assembleIrreproducibleRelease
