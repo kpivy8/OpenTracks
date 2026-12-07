@@ -1,0 +1,403 @@
+From b99588a3be8491b6e6a3e83ff05b96d72756f183 Mon Sep 17 00:00:00 2001
+From: kp <kpivy8@gmail.com>
+Date: Thu, 3 Dec 2026 19:07:04 +0800
+Subject: [PATCH] Show live GPS altitude and speed in an optional recording
+ overlay
+
+---
+ src/main/AndroidManifest.xml                  |   1 +
+ .../opentracks/sensors/GpsHandler.java        |   1 +
+ .../opentracks/services/GpsOverlay.java       | 112 ++++++++++++++++++
+ .../services/TrackRecordingService.java       |  24 ++++
+ .../services/handlers/TrackPointCreator.java  |   7 ++
+ .../opentracks/settings/PreferencesUtils.java |   4 +
+ .../UserInterfaceSettingsFragment.java        |  26 ++++
+ src/main/res/values-zh/strings.xml            |   4 +
+ src/main/res/values/strings.xml               |   5 +
+ src/main/res/xml/settings_user_interface.xml  |   6 +
+ 10 files changed, 190 insertions(+)
+ create mode 100644 src/main/java/de/dennisguse/opentracks/services/GpsOverlay.java
+
+diff --git a/src/main/AndroidManifest.xml b/src/main/AndroidManifest.xml
+index fe0f90b97..486659fdb 100644
+--- a/src/main/AndroidManifest.xml
++++ b/src/main/AndroidManifest.xml
+@@ -40,6 +40,7 @@ limitations under the License.
+         android:name="android.hardware.touchscreen"
+         android:required="false" />
+ 
++    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
+         android:minSdkVersion="34" />
+diff --git a/src/main/java/de/dennisguse/opentracks/sensors/GpsHandler.java b/src/main/java/de/dennisguse/opentracks/sensors/GpsHandler.java
+index 2ab681310..6eb49474e 100644
+--- a/src/main/java/de/dennisguse/opentracks/sensors/GpsHandler.java
++++ b/src/main/java/de/dennisguse/opentracks/sensors/GpsHandler.java
+@@ -80,6 +80,7 @@ public class GpsHandler extends SensorHandler<Location, Position> {
+ 
+     @Override
+     public void onDataReceived(Location location) {
++        trackPointCreator.sendGpsFix(location);
+         // Send each update to the status; please note that this TrackPoint is not stored.
+         Position position = Position.of(location, trackPointCreator.getNow());
+         gpsStatusManager.onNewTrackPoint(position);
+diff --git a/src/main/java/de/dennisguse/opentracks/services/GpsOverlay.java b/src/main/java/de/dennisguse/opentracks/services/GpsOverlay.java
+new file mode 100644
+index 000000000..1595a13f9
+--- /dev/null
++++ b/src/main/java/de/dennisguse/opentracks/services/GpsOverlay.java
+@@ -0,0 +1,112 @@
++package de.dennisguse.opentracks.services;
++
++import android.content.Context;
++import android.graphics.Color;
++import android.graphics.PixelFormat;
++import android.graphics.drawable.GradientDrawable;
++import android.hardware.display.DisplayManager;
++import android.location.Location;
++import android.os.Build;
++import android.provider.Settings;
++import android.util.Log;
++import android.view.Display;
++import android.view.Gravity;
++import android.view.MotionEvent;
++import android.view.View;
++import android.view.WindowManager;
++import android.widget.TextView;
++
++import java.text.NumberFormat;
++
++import de.dennisguse.opentracks.R;
++
++/** Owned by the recording service. GPS callbacks and window operations run on its main handler. */
++final class GpsOverlay {
++    private final Context service;
++    private final NumberFormat altitude = NumberFormat.getIntegerInstance();
++    private final NumberFormat speed = NumberFormat.getNumberInstance();
++    private WindowManager windows;
++    private TextView readings;
++
++    GpsOverlay(Context service) {
++        this.service = service;
++        speed.setMinimumFractionDigits(1);
++        speed.setMaximumFractionDigits(1);
++    }
++
++    void show() {
++        if (readings != null || !Settings.canDrawOverlays(service)) return;
++
++        int type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
++        Context context = service;
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++            Display display = service.getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
++            if (display == null) return;
++            context = service.createDisplayContext(display).createWindowContext(type, null);
++        }
++        windows = context.getSystemService(WindowManager.class);
++        float density = context.getResources().getDisplayMetrics().density;
++        int padding = Math.round(10 * density);
++        TextView view = new TextView(context);
++        GradientDrawable background = new GradientDrawable();
++        background.setColor(0xE6222222);
++        background.setCornerRadius(padding);
++        view.setBackground(background);
++        view.setTextColor(Color.WHITE);
++        view.setTextSize(16);
++        view.setPadding(padding, padding, padding, padding);
++
++        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
++                WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
++                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT);
++        params.gravity = Gravity.TOP | Gravity.LEFT;
++        params.x = padding;
++        params.y = padding * 8;
++        view.setOnTouchListener(new View.OnTouchListener() {
++            private float offsetX;
++            private float offsetY;
++
++            @Override
++            public boolean onTouch(View v, MotionEvent event) {
++                switch (event.getActionMasked()) {
++                    case MotionEvent.ACTION_DOWN -> {
++                        offsetX = event.getRawX() - params.x;
++                        offsetY = event.getRawY() - params.y;
++                    }
++                    case MotionEvent.ACTION_MOVE -> {
++                        var metrics = v.getResources().getDisplayMetrics();
++                        params.x = Math.max(0, Math.min(metrics.widthPixels - v.getWidth(), Math.round(event.getRawX() - offsetX)));
++                        params.y = Math.max(0, Math.min(metrics.heightPixels - v.getHeight(), Math.round(event.getRawY() - offsetY)));
++                        windows.updateViewLayout(v, params);
++                    }
++                    case MotionEvent.ACTION_UP -> v.performClick();
++                }
++                return true;
++            }
++        });
++
++        try {
++            windows.addView(view, params);
++            readings = view;
++            update(null);
++        } catch (WindowManager.BadTokenException | SecurityException e) {
++            Log.w("GpsOverlay", "Cannot display GPS overlay", e);
++        }
++    }
++
++    void update(Location fix) {
++        if (readings == null) return;
++        String height = fix != null && fix.hasAltitude() && Double.isFinite(fix.getAltitude())
++                ? altitude.format(fix.getAltitude()) : "—";
++        String velocity = fix != null && fix.hasSpeed() && Float.isFinite(fix.getSpeed())
++                ? speed.format(fix.getSpeed() * 3.6) : "—";
++        readings.setText(service.getString(R.string.gps_overlay_readings, height, velocity));
++    }
++
++    void hide() {
++        if (readings == null) return;
++        windows.removeViewImmediate(readings);
++        readings = null;
++        windows = null;
++    }
++}
+diff --git a/src/main/java/de/dennisguse/opentracks/services/TrackRecordingService.java b/src/main/java/de/dennisguse/opentracks/services/TrackRecordingService.java
+index 8ca4c5a4a..bb282626e 100644
+--- a/src/main/java/de/dennisguse/opentracks/services/TrackRecordingService.java
++++ b/src/main/java/de/dennisguse/opentracks/services/TrackRecordingService.java
+@@ -20,6 +20,7 @@ import android.app.Service;
+ import android.content.Intent;
+ import android.content.SharedPreferences;
+ import android.content.pm.ServiceInfo;
++import android.location.Location;
+ import android.os.Handler;
+ import android.os.Looper;
+ import android.util.Log;
+@@ -34,6 +35,7 @@ import java.io.PrintWriter;
+ import java.io.StringWriter;
+ import java.time.Duration;
+ 
++import de.dennisguse.opentracks.R;
+ import de.dennisguse.opentracks.data.ContentProviderUtils;
+ import de.dennisguse.opentracks.data.models.Distance;
+ import de.dennisguse.opentracks.data.models.Marker;
+@@ -81,6 +83,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+     };
+ 
+     // The following variables are set in onCreate:
++    private GpsOverlay gpsOverlay;
+     private RecordingStatus recordingStatus;
+     private MutableLiveData<RecordingStatus> recordingStatusObservable;
+     private MutableLiveData<GpsStatusValue> gpsStatusObservable;
+@@ -101,6 +104,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+ 
+         handler = new Handler(Looper.getMainLooper());
+ 
++        gpsOverlay = new GpsOverlay(this);
+         recordingStatusObservable = new MutableLiveData<>();
+         updateRecordingStatus(STATUS_DEFAULT);
+         gpsStatusObservable = new MutableLiveData<>(STATUS_GPS_DEFAULT);
+@@ -118,6 +122,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+     @Override
+     public void onDestroy() {
+         Log.d(TAG, "Destroying");
++        gpsOverlay.hide();
+         if (trackPointCreator != null && trackPointCreator.isStarted()) {
+             stopSensors();
+         }
+@@ -282,8 +287,17 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+         return stored;
+     }
+ 
++    @Override
++    public void newGpsFix(Location location) {
++        gpsOverlay.update(location);
++    }
++
+     @Override
+     public void newGpsStatus(GpsStatusValue gpsStatusValue) {
++        if (gpsStatusValue == GpsStatusValue.GPS_SIGNAL_LOST || gpsStatusValue == GpsStatusValue.GPS_DISABLED
++                || gpsStatusValue == GpsStatusValue.GPS_NONE) {
++            gpsOverlay.update(null);
++        }
+         Log.i(TAG, "newGpsStatus: " + gpsStatusValue.message);
+ 
+         if (notificationManager == null) {
+@@ -349,9 +363,18 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+     private void updateRecordingStatus(RecordingStatus status) {
+         Log.i(TAG, "new status " + recordingStatus + " -> " + status);
+         recordingStatus = status;
++        refreshGpsOverlay();
+         recordingStatusObservable.postValue(recordingStatus);
+     }
+ 
++    private void refreshGpsOverlay() {
++        if (isRecording() && PreferencesUtils.isGpsOverlayEnabled()) {
++            gpsOverlay.show();
++        } else {
++            gpsOverlay.hide();
++        }
++    }
++
+     @Deprecated //TODO Should be @VisibleForTesting
+     public boolean isRecording() {
+         return recordingStatus.isRecording();
+@@ -360,6 +383,7 @@ public class TrackRecordingService extends Service implements TrackPointCreator.
+ 
+     @Override
+     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, @Nullable String key) {
++        if (PreferencesUtils.isKey(R.string.gps_overlay_key, key)) refreshGpsOverlay();
+         voiceAnnouncementManager.onSharedPreferenceChanged(sharedPreferences, key);
+         trackRecordingManager.onSharedPreferenceChanged(sharedPreferences, key);
+         trackPointCreator.onSharedPreferenceChanged(sharedPreferences, key);
+diff --git a/src/main/java/de/dennisguse/opentracks/services/handlers/TrackPointCreator.java b/src/main/java/de/dennisguse/opentracks/services/handlers/TrackPointCreator.java
+index 696379cf0..e6c27048e 100644
+--- a/src/main/java/de/dennisguse/opentracks/services/handlers/TrackPointCreator.java
++++ b/src/main/java/de/dennisguse/opentracks/services/handlers/TrackPointCreator.java
+@@ -2,6 +2,7 @@ package de.dennisguse.opentracks.services.handlers;
+ 
+ import android.content.Context;
+ import android.content.SharedPreferences;
++import android.location.Location;
+ import android.os.Handler;
+ import android.util.Pair;
+ 
+@@ -160,6 +161,10 @@ public class TrackPointCreator implements SharedPreferences.OnSharedPreferenceCh
+         this.clock = Clock.fixed(Instant.parse(time), ZoneId.of("CET"));
+     }
+ 
++    public void sendGpsFix(Location location) {
++        service.newGpsFix(location);
++    }
++
+     @Deprecated //TODO This should be refactored. Can we use a SensorDataSet for this?
+     public void sendGpsStatus(GpsStatusValue gpsStatusValue) {
+         service.newGpsStatus(gpsStatusValue);
+@@ -176,6 +181,8 @@ public class TrackPointCreator implements SharedPreferences.OnSharedPreferenceCh
+          */
+         boolean newTrackPoint(TrackPoint trackPoint, Distance thresholdHorizontalAccuracy);
+ 
++        void newGpsFix(Location location);
++
+         void newGpsStatus(GpsStatusValue gpsStatusValue);
+     }
+ }
+diff --git a/src/main/java/de/dennisguse/opentracks/settings/PreferencesUtils.java b/src/main/java/de/dennisguse/opentracks/settings/PreferencesUtils.java
+index 58c3aac6f..ec6ec9b43 100644
+--- a/src/main/java/de/dennisguse/opentracks/settings/PreferencesUtils.java
++++ b/src/main/java/de/dennisguse/opentracks/settings/PreferencesUtils.java
+@@ -132,6 +132,10 @@ public class PreferencesUtils {
+         return false;
+     }
+ 
++    public static boolean isGpsOverlayEnabled() {
++        return getBoolean(R.string.gps_overlay_key, false);
++    }
++
+     private static boolean getBoolean(int keyId, boolean defaultValue) {
+         return sharedPreferences.getBoolean(getKey(keyId), defaultValue);
+     }
+diff --git a/src/main/java/de/dennisguse/opentracks/settings/UserInterfaceSettingsFragment.java b/src/main/java/de/dennisguse/opentracks/settings/UserInterfaceSettingsFragment.java
+index b6b228508..4c90ff158 100644
+--- a/src/main/java/de/dennisguse/opentracks/settings/UserInterfaceSettingsFragment.java
++++ b/src/main/java/de/dennisguse/opentracks/settings/UserInterfaceSettingsFragment.java
+@@ -3,6 +3,13 @@ package de.dennisguse.opentracks.settings;
+ import android.content.Intent;
+ import android.content.SharedPreferences;
+ import android.os.Bundle;
++import android.net.Uri;
++import android.provider.Settings;
++import android.content.ActivityNotFoundException;
++
++import androidx.activity.result.ActivityResultLauncher;
++import androidx.activity.result.contract.ActivityResultContracts;
++import androidx.preference.SwitchPreferenceCompat;
+ import android.widget.Toast;
+ 
+ import androidx.annotation.NonNull;
+@@ -14,6 +21,11 @@ import de.dennisguse.opentracks.R;
+ 
+ public class UserInterfaceSettingsFragment extends PreferenceFragmentCompat {
+ 
++    private SwitchPreferenceCompat gpsOverlay;
++    private final ActivityResultLauncher<Intent> overlayPermission = registerForActivityResult(
++            new ActivityResultContracts.StartActivityForResult(),
++            result -> gpsOverlay.setChecked(Settings.canDrawOverlays(requireContext())));
++
+     private final SharedPreferences.OnSharedPreferenceChangeListener sharedPreferenceChangeListener = (sharedPreferences, key) -> {
+         if (PreferencesUtils.isKey(R.string.theme_key, key)) {
+             getActivity().runOnUiThread(() -> {
+@@ -27,6 +39,19 @@ public class UserInterfaceSettingsFragment extends PreferenceFragmentCompat {
+     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
+         addPreferencesFromResource(R.xml.settings_user_interface);
+ 
++        gpsOverlay = findPreference(getString(R.string.gps_overlay_key));
++        gpsOverlay.setOnPreferenceChangeListener((preference, enabled) -> {
++            if (!Boolean.TRUE.equals(enabled) || Settings.canDrawOverlays(requireContext())) return true;
++            Intent intent = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
++                    Uri.parse("package:" + requireContext().getPackageName()));
++            try {
++                overlayPermission.launch(intent);
++            } catch (ActivityNotFoundException e) {
++                Toast.makeText(requireContext(), R.string.gps_overlay_permission, Toast.LENGTH_LONG).show();
++            }
++            return false;
++        });
++
+         Preference customLayoutPreference = findPreference(getString(R.string.stats_custom_layout_key));
+         customLayoutPreference.setOnPreferenceClickListener((preference) -> {
+             Intent intent = new Intent(getContext(), SettingsCustomLayoutListActivity.class);
+@@ -44,6 +69,7 @@ public class UserInterfaceSettingsFragment extends PreferenceFragmentCompat {
+     @Override
+     public void onResume() {
+         super.onResume();
++        if (!Settings.canDrawOverlays(requireContext())) gpsOverlay.setChecked(false);
+         PreferencesUtils.registerOnSharedPreferenceChangeListenerSilent(sharedPreferenceChangeListener);
+     }
+ 
+diff --git a/src/main/res/values-zh/strings.xml b/src/main/res/values-zh/strings.xml
+index 81fe5d7b9..3bda2933a 100644
+--- a/src/main/res/values-zh/strings.xml
++++ b/src/main/res/values-zh/strings.xml
+@@ -639,4 +639,8 @@ limitations under the License.
+     <string name="health_connect_permissions_rationale_title">Health Connect 权限</string>
+     <string name="health_connect_permissions_rationale_heading">OpenTracks 如何使用 Health Connect</string>
+     <string name="health_connect_permissions_rationale_summary">如果在设置中已启用，OpenTracks 会将运动数据写入 Health Connect。OpenTracks 不会从 Health Connect 读取数据。</string>
++    <string name="gps_overlay_title">GPS 悬浮小窗</string>
++    <string name="gps_overlay_summary">录制轨迹时，在其他应用上方显示定位海拔和时速。</string>
++    <string name="gps_overlay_readings">海拔  %1$s m\n时速  %2$s km/h</string>
++    <string name="gps_overlay_permission">请在系统设置中允许 OpenTracks 显示在其他应用的上层。</string>
+ </resources>
+diff --git a/src/main/res/values/strings.xml b/src/main/res/values/strings.xml
+index c36234e09..3b3e2973d 100644
+--- a/src/main/res/values/strings.xml
++++ b/src/main/res/values/strings.xml
+@@ -705,4 +705,9 @@ limitations under the License.
+     <string name="settings_announcements_lap_power">Lap power</string>
+     <string name="power_x_watt">Power {x, plural,  =1 {1 watt} other {# watts} }</string>
+     <string name="power">Power</string>
++    <string name="gps_overlay_key" translatable="false">gps_overlay_enabled</string>
++    <string name="gps_overlay_title">Floating GPS window</string>
++    <string name="gps_overlay_summary">Show GPS altitude and speed over other apps while recording.</string>
++    <string name="gps_overlay_readings">Altitude  %1$s m\nSpeed  %2$s km/h</string>
++    <string name="gps_overlay_permission">Allow OpenTracks to display over other apps in Android settings.</string>
+ </resources>
+diff --git a/src/main/res/xml/settings_user_interface.xml b/src/main/res/xml/settings_user_interface.xml
+index 29f285843..d9e6fef81 100644
+--- a/src/main/res/xml/settings_user_interface.xml
++++ b/src/main/res/xml/settings_user_interface.xml
+@@ -20,6 +20,12 @@
+ 
+     <PreferenceCategory app:title="@string/settings_recording_title">
+ 
++        <SwitchPreferenceCompat
++            android:defaultValue="false"
++            android:key="@string/gps_overlay_key"
++            android:summary="@string/gps_overlay_summary"
++            android:title="@string/gps_overlay_title" />
++
+         <Preference
+             app:key="@string/stats_custom_layout_key"
+             app:title="@string/settings_recording_customize_layout_title" />
+-- 
+2.56.1.windows.2
+
