@@ -119,7 +119,7 @@ public abstract class SensorStatisticsViewHolder extends StatisticViewHolder<Sta
                 valueAndUnit = StringUtils.getPowerParts(getContext(), sensorDataSet.power().data());
                 sensorName = sensorDataSet.power().sensorNameOrAddress();
             } else {
-                valueAndUnit = StringUtils.getCadenceParts(getContext(), null);
+                valueAndUnit = StringUtils.getPowerParts(getContext(), null);
             }
 
             getBinding().statsValue.setText(valueAndUnit.first);

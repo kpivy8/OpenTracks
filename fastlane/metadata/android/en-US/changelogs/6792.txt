@@ -1,0 +1,5 @@
+v4.29.1: OpenTracks
+
+Bugfix:
+- Currently recorded track cannot be deleted.
+- Large number of tracks couldn't be deleted.
