@@ -1,3 +1,6 @@
+import com.android.build.api.variant.ResValue
+import com.android.build.api.variant.impl.ResValueKeyImpl
+
 apply plugin: 'com.android.application'
 
 buildscript {
@@ -110,7 +113,6 @@ android {
 
             versionCode getVersionCodeNightly()
             versionName getVersionName()
-            base.archivesName = "de.dennisguse.opentracks.nightly_${getVersionCodeNightly()}"
 
             signingConfig = signingConfigs.nightly
         }
@@ -126,8 +128,6 @@ android {
             // PlayStore: https://play.google.com/store/apps/details?id=de.dennisguse.opentracks.playstore
             dimension 'version'
             applicationId 'de.dennisguse.opentracks.playstore'
-
-            base.archivesName = "de.dennisguse.opentracks.playstore_${getVersionName()}_${android.defaultConfig.versionCode}"
 
             signingConfig = signingConfigs.release
         }
@@ -170,8 +170,19 @@ dependencies {
 androidComponents {
     onVariants(selector().all()) { variant ->
         variant.resValues.put(
-                new com.android.build.api.variant.impl.ResValueKeyImpl("string", "applicationId"),
-                new com.android.build.api.variant.ResValue(variant.applicationId.get(), null)
+                new ResValueKeyImpl("string", "applicationId"),
+                new ResValue(variant.applicationId.get(), null)
         )
+
+        variant.outputs.forEach { output ->
+            switch (variant.flavorName) {
+                case 'nightly':
+                    output.outputFileName.set("de.dennisguse.opentracks.nightly_${getVersionCodeNightly()}-${variant.buildType}.apk")
+                    break
+                case 'reproducible':
+                    output.outputFileName.set("de.dennisguse.opentracks.playstore_${getVersionName()}_${android.defaultConfig.versionCode}-${variant.buildType}.apk")
+                    break
+            }
+        }
     }
 }
