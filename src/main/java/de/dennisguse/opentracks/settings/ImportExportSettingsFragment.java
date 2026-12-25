@@ -86,11 +86,11 @@ public class ImportExportSettingsFragment extends PreferenceFragmentCompat {
         preference.setOnBindEditTextListener(t -> t.setHint(getString(R.string.export_filename_format_default)));
         preference.setDialogMessage(TrackFilenameGenerator.getAllOptions());
 
-        preference.setOnPreferenceChangeListener((p, newValue) -> new TrackFilenameGenerator(newValue.toString()).isValid());
+        preference.setOnPreferenceChangeListener((p, newValue) -> new TrackFilenameGenerator(newValue.toString()).isValid(getResources()));
 
         preference.setSummaryProvider(p ->
                 PreferencesUtils.getTrackFileformatGenerator()
-                        .getExample()
+                        .getExample(getResources())
         );
     }
 }
