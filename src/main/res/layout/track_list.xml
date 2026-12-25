@@ -55,7 +55,7 @@ limitations under the License.
         android:layout_height="?attr/actionBarSize"
         android:layout_gravity="bottom"
         app:fabAlignmentMode="center"
-        app:fabAnchorMode="cradle">
+        app:fabAnchorMode="embed">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/aggregated_stats_button"

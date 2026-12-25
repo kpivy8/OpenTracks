@@ -257,17 +257,6 @@ public class TrackListActivity extends AbstractTrackDeleteActivity implements Co
     protected View createRootView() {
         viewBinding = TrackListBinding.inflate(getLayoutInflater());
 
-        viewBinding.trackListSearchView.addTransitionListener((searchView, previousState, newState) -> {
-            switch (newState) {
-                case SHOWING:
-                    viewBinding.trackListFabAction.setVisibility(View.GONE);
-                    break;
-                case HIDDEN:
-                    viewBinding.trackListFabAction.setVisibility(View.VISIBLE);
-                    break;
-            }
-        });
-
         viewBinding.trackListSearchView.getEditText().setOnEditorActionListener((v, actionId, event) -> {
             searchQuery = viewBinding.trackListSearchView.getEditText().getText().toString();
             viewBinding.trackListSearchView.hide();
