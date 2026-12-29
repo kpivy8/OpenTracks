@@ -2,7 +2,7 @@
 <!-- migrate MaterialComponents to Material3 -->
 <resources>
 
-    <style name="TextAppearance.OpenTracks.PrimaryHeader" parent="TextAppearance.Material3.LabelLarge">
+    <style name="TextAppearance.OpenTracks.PrimaryHeader" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textColor">?attr/colorPrimary</item>
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:textStyle">bold</item>
@@ -10,20 +10,20 @@
         <item name="android:singleLine">true</item>
     </style>
 
-    <style name="TextAppearance.OpenTracks.SecondaryHeader" parent="TextAppearance.Material3.LabelSmall">
+    <style name="TextAppearance.OpenTracks.SecondaryHeader" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:singleLine">true</item>
     </style>
 
-    <style name="TextAppearance.OpenTracks.HiddenHeader" parent="TextAppearance.Material3.LabelLarge">
+    <style name="TextAppearance.OpenTracks.HiddenHeader" parent="TextAppearance.Material3.TitleMedium">
         <item name="android:textColor">@color/light_gray</item>
         <item name="android:layout_marginTop">8dp</item>
         <item name="android:textAllCaps">true</item>
         <item name="android:singleLine">true</item>
     </style>
 
-    <style name="TextAppearance.OpenTracks.PrimaryValue" parent="TextAppearance.Material3.DisplaySmall">
+    <style name="TextAppearance.OpenTracks.PrimaryValue" parent="TextAppearance.Material3.DisplayMedium">
         <item name="android:textColor">?attr/colorOnBackground</item>
         <item name="android:layout_gravity">center</item>
         <item name="android:textStyle">bold</item>
