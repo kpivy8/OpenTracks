@@ -74,7 +74,7 @@ public class StringUtils {
         if (!odt.getOffset().equals(OffsetDateTime.now().getOffset())) {
             return odt.toZonedDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.FULL));
         }
-        return odt.toZonedDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM));
+        return odt.toZonedDateTime().format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.SHORT));
     }
 
     public static String formatLocalDateTime(LocalDateTime localDateTime) {
