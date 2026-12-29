@@ -135,14 +135,10 @@ public class MarkerListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHol
     }
 
     public void setAllSelected(boolean isSelected) {
+        selection.clear();
         if (isSelected) {
             markerIterator.moveToFirst();
-            while (markerIterator.hasNext()) {
-                selection.put((int) markerIterator.get().id().id(), true);
-                markerIterator.next();
-            }
-        } else {
-            selection.clear();
+            markerIterator.forEachRemaining(marker -> selection.put((int) markerIterator.get().id().id(), true));
         }
 
         for (int i = 0; i < recyclerView.getChildCount(); i++) {
