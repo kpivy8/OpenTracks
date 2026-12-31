@@ -39,7 +39,7 @@ public class RunningSpeedAndCadenceBluetooth implements BluetoothDriver.Bluetoot
             return null;
         }
 
-        int flags = characteristic.getValue()[0];
+        byte flags = characteristic.getValue()[0];
         boolean hasStrideLength = (flags & 0x01) > 0;
         boolean hasTotalDistance = (flags & 0x02) > 0;
         boolean hasStatus = (flags & 0x03) > 0; // walking vs running
