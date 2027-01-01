@@ -19,7 +19,6 @@ package de.dennisguse.opentracks.ui.markers;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.Menu;
-import android.view.MenuItem;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -35,9 +34,6 @@ import de.dennisguse.opentracks.data.MarkerIterator;
 import de.dennisguse.opentracks.data.models.Marker;
 import de.dennisguse.opentracks.data.models.Track;
 import de.dennisguse.opentracks.databinding.MarkerListBinding;
-import de.dennisguse.opentracks.services.RecordingStatus;
-import de.dennisguse.opentracks.services.TrackRecordingService;
-import de.dennisguse.opentracks.services.TrackRecordingServiceConnection;
 import de.dennisguse.opentracks.share.ShareUtils;
 import de.dennisguse.opentracks.ui.util.ActivityUtils;
 import de.dennisguse.opentracks.util.IntentUtils;
@@ -53,18 +49,11 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
 
     private ContentProviderUtils contentProviderUtils;
 
-    private RecordingStatus recordingStatus = TrackRecordingService.STATUS_DEFAULT;
-
     private Track.Id trackId;
 
     private MarkerListAdapter adapter;
 
     private MarkerListBinding viewBinding;
-
-    private TrackRecordingServiceConnection trackRecordingServiceConnection;
-
-    private final TrackRecordingServiceConnection.Callback bindCallback = (service, unused) -> service.getRecordingStatusObservable()
-            .observe(MarkerListActivity.this, this::onRecordingStatusChanged);
 
     // Callback when an item is selected in the contextual action mode
     private final ActivityUtils.ContextualActionModeCallback contextualActionModeCallback = new ActivityUtils.ContextualActionModeCallback() {
@@ -92,7 +81,6 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
             viewBinding.bottomAppBarLayout.bottomAppBar.performShow(true);
         }
     };
-    private MenuItem insertMarkerMenuItem;
 
     private String searchQuery;
 
@@ -102,8 +90,6 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
         contentProviderUtils = new ContentProviderUtils(this);
 
         trackId = getIntent().getParcelableExtra(EXTRA_TRACK_ID);
-
-        trackRecordingServiceConnection = new TrackRecordingServiceConnection(bindCallback);
 
         LinearLayoutManager layoutManager = new LinearLayoutManager(this);
         adapter = new MarkerListAdapter(this, viewBinding.markerList, null);
@@ -118,23 +104,9 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        trackRecordingServiceConnection.bind(this);
-    }
-
-    @Override
     protected void onResume() {
         super.onResume();
-        trackRecordingServiceConnection.bind(this);
-        this.invalidateOptionsMenu();
         loadData();
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        trackRecordingServiceConnection.unbind(this);
     }
 
     @Override
@@ -158,12 +130,6 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
         });
 
         return viewBinding.getRoot();
-    }
-
-    @Override
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        insertMarkerMenuItem.setVisible(trackId != null && trackId.equals(recordingStatus.trackId()));
-        return super.onPrepareOptionsMenu(menu);
     }
 
     /**
@@ -234,10 +200,6 @@ public class MarkerListActivity extends AbstractActivity implements DeleteMarker
             viewBinding.markerListEmpty.setVisibility(View.GONE);
             viewBinding.markerList.setVisibility(View.VISIBLE);
         }
-    }
-
-    private void onRecordingStatusChanged(RecordingStatus status) {
-        recordingStatus = status;
     }
 
     @Override
