@@ -42,29 +42,23 @@ public class ListItemUtils {
     }
 
     public static String getTimeText(Context context, boolean isRecording, Duration totalTime) {
-        String timeText;
         if (isRecording) {
-            timeText = context.getString(R.string.generic_recording);
+            return context.getString(R.string.generic_recording);
         } else {
-            timeText = StringUtils.formatElapsedTime(totalTime);
+            return StringUtils.formatElapsedTime(totalTime);
         }
-        return timeText;
     }
 
     public static String getDistanceText(Context context, UnitSystem unitSystem, boolean isRecording, Distance totalDistance) {
 
-        StringBuilder builder = new StringBuilder();
-
-        if (!isRecording) {
-            String distanceText = DistanceFormatter.Builder()
+        if (isRecording) {
+            return "";
+        } else {
+            return DistanceFormatter.Builder()
                     .setUnit(unitSystem)
                     .build(context)
                     .formatDistance(totalDistance);
-
-            builder.append("(").append(distanceText).append(")");
         }
-
-        return builder.toString();
     }
 
     public static void setDateAndTime(Context context, TextView dateView, TextView timeView, Instant time, ZoneOffset timeZone) {

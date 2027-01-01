@@ -1,5 +1,7 @@
 package de.dennisguse.opentracks.io.file;
 
+import android.content.res.Resources;
+
 import androidx.annotation.NonNull;
 
 import java.time.ZoneOffset;
@@ -11,6 +13,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import de.dennisguse.opentracks.R;
 import de.dennisguse.opentracks.data.models.ActivityType;
 import de.dennisguse.opentracks.data.models.Statistics;
 import de.dennisguse.opentracks.data.models.Track;
@@ -80,22 +83,22 @@ public class TrackFilenameGenerator {
         return String.format(templateCompiled, valueList.toArray());
     }
 
-    public boolean isValid() {
+    public boolean isValid(Resources resources) {
         try {
-            getExample();
+            getExample(resources);
             return !template.isEmpty();
         } catch (TemplateInvalidException | NullPointerException e) {
             return false;
         }
     }
 
-    public String getExample() {
+    public String getExample(Resources resources) {
         Track track = new Track(
                 null,
                 UUID.fromString("f81d4fae-7dec-11d0-a765-00a0c91e6bf6"),
                 "Berlin",
                 "",
-                "",
+                resources.getString(R.string.activity_type_cycling),
                 ActivityType.CYCLING,
                 ZoneOffset.UTC,
                 Statistics.DEFAULT

@@ -16,7 +16,6 @@
 
 package de.dennisguse.opentracks.io.file.importer;
 
-import android.content.ClipData;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -61,26 +60,10 @@ public class ImportActivity extends AbstractActivity {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        final Intent intent = getIntent();
-        final ClipData intentClipData = intent.getClipData();
-
         if (savedInstanceState == null) {
-            if (intent.getData() != null) {
-                documentUris.add(intent.getData());
-                isDirectory = false;
-            } else {
-                if (intentClipData != null && intentClipData.getItemCount() > 0) {
-                    for (int i = 0; i < intentClipData.getItemCount(); i++) {
-                        documentUris.add(intentClipData.getItemAt(i).getUri());
-                    }
-                    isDirectory = false;
-                } else {
-                    // Started from DirectoryChooserActivity
-                    documentUris.add(intent.getParcelableExtra(EXTRA_DIRECTORY_URI_KEY));
-                    isDirectory = true;
-                }
-            }
-
+            // Started from DirectoryChooserActivity
+            documentUris.add(getIntent().getParcelableExtra(EXTRA_DIRECTORY_URI_KEY));
+            isDirectory = true;
         } else {
             documentUris = savedInstanceState.getParcelable(BUNDLE_DOCUMENT_URIS);
             isDirectory = savedInstanceState.getBoolean(BUNDLE_IS_DIRECTORY);

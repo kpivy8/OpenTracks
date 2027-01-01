@@ -130,14 +130,13 @@ public class TrackListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHold
     }
 
     public void setAllSelected(boolean isSelected) {
+        selection.clear();
+
         if (isSelected) {
             trackIterator.moveToFirst();
-            while (trackIterator.hasNext()) {
+            trackIterator.forEachRemaining(item -> {
                 selection.put((int) trackIterator.get().id().id(), true);
-                trackIterator.next();
-            }
-        } else {
-            selection.clear();
+            });
         }
 
         for (int i = 0; i < recyclerView.getChildCount(); i++) {

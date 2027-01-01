@@ -21,11 +21,15 @@ allprojects {
 }
 
 def getVersionName = { ->
-    return 'git describe --tags'.execute(null, project.rootDir).text.trim()
+    return providers.exec {
+        commandLine 'git', 'describe', '--tags'
+    }.standardOutput.asText.get().trim()
 }
 
 def getVersionCodeNightly = { ->
-    return Integer.valueOf('git rev-list HEAD --count'.execute(null, project.rootDir).text.trim())
+    return Integer.valueOf(providers.exec {
+        commandLine 'git', 'rev-list', 'HEAD', '--count'
+    }.standardOutput.asText.get().trim())
 }
 
 android {
@@ -50,8 +54,8 @@ android {
 
     defaultConfig {
         applicationId 'de.dennisguse.opentracks'
-        versionCode 6792
-        versionName "v4.29.1"
+        versionCode 6811
+        versionName "v4.30.0"
 
         buildConfigField "String", "VERSION_NAME_FULL", "\"${getVersionName()}\""
 

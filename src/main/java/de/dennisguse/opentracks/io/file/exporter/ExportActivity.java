@@ -291,7 +291,7 @@ public class ExportActivity extends AbstractActivity {
             Track track = contentProviderUtils.getTrack(exportTask.getTrackIds().get(0));
             filename = PreferencesUtils.getTrackFileformatGenerator().format(track, trackFileFormat);
         }
-        return directoryFiles.stream().anyMatch(filename::equals);
+        return directoryFiles.contains(filename);
     }
 
     private void setConflictVisibility(int visibility) {
@@ -359,6 +359,7 @@ public class ExportActivity extends AbstractActivity {
         } else {
             trackExportSuccessCount++;
         }
+        directoryFiles.add(exportTask.getFilename());
 
         nextExport(exportTask);
     }

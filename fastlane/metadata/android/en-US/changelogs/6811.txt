@@ -1,0 +1,11 @@
+v4.30.0: OpenTracks
+
+Changes:
+- Moved recording button into app bar
+- Removed import via file intent (CVE-2026-107056)
+- Export all: do not overwrite just exported files
+- While recording: use larger texts
+
+Bugfix:
+- Removed "add marker"-functionality from marker list
+- Lists: "select all" did not select all
