@@ -4,7 +4,7 @@ set -e
 
 export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64/
 
-JAVA_VERSION=`java --version`
+JAVA_VERSION=`$JAVA_HOME/bin/java --version`
 if [[ $JAVA_VERSION != "openjdk 21."* ]]; then
   echo -e "OpenJDK version should be 21.X"
 fi

@@ -71,6 +71,10 @@
             android:defaultValue="@string/sensor_type_value_none"
             android:key="@string/settings_sensor_bluetooth_running_speed_and_cadence_key"
             android:title="@string/settings_sensor_running_speed_and_cadence" />
+        <de.dennisguse.opentracks.settings.bluetooth.BluetoothLeTreadmillPreference
+            android:defaultValue="@string/sensor_type_value_none"
+            android:key="@string/settings_sensor_bluetooth_treadmill_key"
+            android:title="@string/settings_sensor_treadmill" />
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/settings_advanced">

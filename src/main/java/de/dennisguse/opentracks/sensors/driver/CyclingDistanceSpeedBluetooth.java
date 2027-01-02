@@ -42,7 +42,7 @@ public class CyclingDistanceSpeedBluetooth implements BluetoothDriver.BluetoothP
             return null;
         }
 
-        int flags = characteristic.getValue()[0];
+        byte flags = characteristic.getValue()[0];
         boolean hasWheel = (flags & 0x01) > 0;
         boolean hasCrank = (flags & 0x02) > 0;
 

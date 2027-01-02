@@ -67,6 +67,12 @@ We do not support type of movement (i.e., walking vs running).
 * Stryd (incl. power)
 * Wahoo Tickr X (Cadence appears to be reported in SPM rather than RPM)
 
+## 0x1826 Fitness Machine
+
+### 0x2ACD Treadmill
+
+* Sportstech sWalk Lite
+
 ## Barometer (gain/loss)
 
 ### 0x2A6D: Environmental Sensing Service
