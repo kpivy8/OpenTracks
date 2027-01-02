@@ -19,7 +19,7 @@ jobs:
     outputs:
       commit_short: ${{ steps.revision.outputs.commit_short }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -28,7 +28,7 @@ jobs:
         id: revision
         run: echo "commit_short=$(git rev-parse HEAD | cut -c1-10)" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
