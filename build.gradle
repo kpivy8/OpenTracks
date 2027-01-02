@@ -54,8 +54,8 @@ android {
 
     defaultConfig {
         applicationId 'de.dennisguse.opentracks'
-        versionCode 6811
-        versionName "v4.30.0"
+        versionCode 6816
+        versionName "v4.30.1"
 
         buildConfigField "String", "VERSION_NAME_FULL", "\"${getVersionName()}\""
 
